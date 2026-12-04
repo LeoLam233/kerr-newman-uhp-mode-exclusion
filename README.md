@@ -44,6 +44,12 @@ lake env leanchecker --fresh --verbose KN
 
 The author controls are in `validation/controls_*`. Run `python3 validation/run_controls.py --project . --lean-bin-dir /path/to/lean/bin --results /path/to/new/results`. The release version corrects an auxiliary negative-control diagnostic filter; neither the Lean proof declarations nor mathematical manuscript was modified. See the version delta and test receipt in `release_checks/`.
 
+## CI and release acceptance
+
+Changes to the current manuscripts trigger **C002 manuscript checks**, which compiles the LaTeX and checks the PDFs. Lean sources, dependency pins, toolchain and verifier changes trigger **C002 Lean verification**, which builds the Lean project, checks the audited theorem types and axioms, replays the fresh kernel and checks the author controls. General README and metadata edits require neither workflow.
+
+Run **C002 Lean verification** manually in Actions to repeat the full Lean check. For a future formal release, run **C002 release acceptance** on `main`. It runs both checks and records the tested commit and artifacts in Actions. Publish separately in GitHub Releases using the exact accepted commit. The [original publication workflow](https://github.com/LeoLam233/kerr-newman-uhp-mode-exclusion/blob/c002-v1.0-leanc001/.github/workflows/c002-release.yml) and its byte-level provenance checks are tied to the tagged C002 release.
+
 ## Identity and publication
 
 Original math/Lean audit source identity: `dd09e7f6962f7e09b083a46d942083773b4c734821e9d8012dca8387d6c665ff` (342 manifested files). The [tagged C002 release](https://github.com/LeoLam233/kerr-newman-uhp-mode-exclusion/releases/tag/c002-v1.0-leanc001) is the documented derivative with its own identity and byte-level verification records. The current manuscripts linked above include the generative AI use declaration. Use the tagged release for its original PDF, checksums and verification receipts.

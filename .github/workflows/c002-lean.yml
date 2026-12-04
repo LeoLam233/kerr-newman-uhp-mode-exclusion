@@ -1,0 +1,133 @@
+name: C002 Lean verification
+
+on:
+  push:
+    branches: [main]
+    paths: &lean_paths
+      - '**/*.lean'
+      - lean-toolchain
+      - lakefile.toml
+      - lakefile.lean
+      - lake-manifest.json
+      - 'validation/**'
+      - release_checks/archived_root_baseline.json
+      - release_checks/compare_archived_roots.py
+      - release_checks/intended_control_baseline.json
+      - release_checks/test_runner_diagnostics.py
+      - release_checks/validate_control_diagnostics.py
+      - provenance/FROZEN_run_controls.py
+  pull_request:
+    branches: [main]
+    paths: *lean_paths
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+      - name: Fetch the pinned Mathlib cache and build from a clean checkout
+        run: |
+          mapfile -t imports < <(git grep -h '^import ' -- '*.lean' |
+            awk '{for (i=2; i<=NF; i++) if ($i ~ /^Mathlib\./) print $i}' | sort -u)
+          test "${#imports[@]}" -gt 0
+          lake exe cache get "${imports[@]}"
+          cpus=$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')
+          taskset -c "$cpus" lake build KN AuditKN
+          git diff --exit-code
+      - name: Check theorem types and axiom dependencies and replay the kernel
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/c002-lean"
+          output="$RUNNER_TEMP/c002-lean"
+          { git rev-parse HEAD; lean --version; lake --version; } | tee "$output/revision.txt"
+          lake env lean -j1 -DwarningAsError=true AuditKN.lean | tee "$output/audit.log"
+          python3 release_checks/compare_archived_roots.py "$output/audit.log" | tee "$output/axioms.json"
+          lake env leanchecker --fresh --verbose KN | tee "$output/kernel.log"
+      - name: Run author controls and verify the intended diagnostics
+        run: |
+          python3 release_checks/test_runner_diagnostics.py
+          python3 - "$(lean --print-prefix)/bin" "$RUNNER_TEMP/c002-lean" <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import sys
+          from tempfile import TemporaryDirectory
+
+          root = Path.cwd()
+          lean_bin, output = map(Path, sys.argv[1:])
+          sys.path.insert(0, str(root / 'release_checks'))
+          from validate_control_diagnostics import judge
+
+          def run_controls(project, results, expected_exit=0):
+              result = subprocess.run([
+                  sys.executable, str(root / 'validation/run_controls.py'), '--project', str(project),
+                  '--lean-bin-dir', str(lean_bin), '--results', str(results),
+              ])
+              assert result.returncode == expected_exit, (project, result.returncode)
+              return json.loads((results / 'summary.json').read_text(encoding='utf-8'))
+
+          results = output / 'controls'
+          cases = run_controls(root, results)['cases']
+          by_source = {case['source']: case for case in cases}
+          baseline = json.loads((root / 'release_checks/intended_control_baseline.json').read_text(encoding='utf-8'))
+          expected = {case['source']: case for case in baseline['cases']}
+          assert len(cases) == 30 and by_source.keys() == expected.keys()
+          for source, base in expected.items():
+              case = by_source[source]
+              raw = (results / case['log']).read_bytes()
+              assert case['source_sha256'] == sha256((root / source).read_bytes()).hexdigest(), source
+              assert case['log_sha256'] == sha256(raw).hexdigest() and case['expected'] == base['expected'], source
+              issues = judge(base, case['exit_code'], raw.decode('utf-8'))
+              assert not issues, (source, issues)
+
+          fixture = Path('validation/controls_angular/RejectConjugation.lean')
+          for variant, diagnostic in [('missing-object', 'object file'), ('corrupt-object', 'failed to read file')]:
+              with TemporaryDirectory() as directory:
+                  project = Path(directory)
+                  for name in ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json'):
+                      shutil.copyfile(root / name, project / name)
+                  (project / fixture).parent.mkdir(parents=True)
+                  shutil.copyfile(root / fixture, project / fixture)
+                  packages = project / '.lake/packages'
+                  packages.parent.mkdir()
+                  packages.symlink_to(root / '.lake/packages', target_is_directory=True)
+                  if variant == 'corrupt-object':
+                      object_file = project / '.lake/build/lib/lean/KN/Angular/PrimalEigenvector.olean'
+                      object_file.parent.mkdir(parents=True)
+                      object_file.write_bytes(b'intentionally-invalid-native-object\n')
+                  results = output / variant
+                  summary = run_controls(project, results, expected_exit=1)
+                  case, = summary['cases']
+                  log = (results / case['log']).read_text(encoding='utf-8')
+                  assert not summary['all_pass'] and not case['passed'] and case['exit_code'] == 1
+                  assert diagnostic in log.lower(), variant
+          PY
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: c002-lean-${{ github.sha }}
+          path: ${{ runner.temp }}/c002-lean/
+          if-no-files-found: ignore

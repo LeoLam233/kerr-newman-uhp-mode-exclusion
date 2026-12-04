@@ -1,0 +1,47 @@
+name: C002 manuscript checks
+
+on:
+  push:
+    branches: [main]
+    paths: &manuscript_paths
+      - 'manuscript/**'
+      - C002_READABLE.md
+  pull_request:
+    branches: [main]
+    paths: *manuscript_paths
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  manuscript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pdfLaTeX, manuscript packages and qpdf
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y latexmk lmodern qpdf \
+            texlive-latex-extra texlive-fonts-extra
+      - name: Validate tracked PDFs and compile both LaTeX sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/c002-manuscripts"
+          for paper in C002_v1.0 C002_READABLE; do
+            qpdf --check "manuscript/$paper.pdf"
+            latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error \
+              -outdir="$RUNNER_TEMP/c002-manuscripts" "manuscript/$paper.tex"
+            qpdf --check "$RUNNER_TEMP/c002-manuscripts/$paper.pdf"
+          done
+          sha256sum manuscript/C002_v1.0.pdf manuscript/C002_READABLE.pdf \
+            > "$RUNNER_TEMP/c002-manuscripts/checked-in-pdfs.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c002-manuscripts-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/c002-manuscripts/*.pdf
+            ${{ runner.temp }}/c002-manuscripts/checked-in-pdfs.sha256
