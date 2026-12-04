@@ -4,20 +4,20 @@ The accompanying paper develops an analytic upper-half-plane exclusion argument 
 
 ## Start Here — Reader-Friendly Proof
 
-**[Read the complete proof online](C002_READABLE.md)** · **[Download the readable PDF](manuscript/C002_READABLE.pdf)** · [Readable TeX source](manuscript/C002_READABLE.tex)
+**[Read the latest complete proof online](C002_READABLE.md)** · **[Download the latest reader-edition PDF](manuscript/C002_READABLE.pdf)** · [Reader-edition TeX source](manuscript/C002_READABLE.tex)
 
 The readable edition presents the full C002 argument with a proof roadmap, clearer headings and transitions, and all original equations and derivations. The [proof-correspondence map](docs/C002_PROOF_CORRESPONDENCE.md) locates each substantive step in both editions.
 
-Alternative entry points: **[Original C002 manuscript](manuscript/C002_v1.0.pdf)** · **[Lean formalization](KN.lean)** · [Lean source modules](KN/).
+Alternative entry points: **[Current C002 manuscript PDF](manuscript/C002_v1.0.pdf)** · **[Lean formalization](KN.lean)** · [Lean source modules](KN/).
 
 ## Contents
 
-- [`manuscript/C002_v1.0.pdf`](manuscript/C002_v1.0.pdf) — governing 11-page mathematical manuscript; TeX and Markdown counterparts are alongside it.
+- [`manuscript/C002_v1.0.pdf`](manuscript/C002_v1.0.pdf) — governing mathematical manuscript and its [TeX source](manuscript/C002_v1.0.tex).
 - [`KN/`](KN/) — Lean proof development; [`KN.lean`](KN.lean) and [`AuditKN.lean`](AuditKN.lean) provide entry points and strict theorem/axiom queries.
 - [`EXTERNAL_INTERFACES.md`](EXTERNAL_INTERFACES.md) — exact external mathematical facts and physical-entry contracts.
 - [`COVERAGE.md`](COVERAGE.md) with [`docs/COVERAGE_CORRECTION_APPENDIX.md`](docs/COVERAGE_CORRECTION_APPENDIX.md) — manuscript correspondence and corrections to legacy reachability labels.
-- [`docs/AUDIT_AND_PROVENANCE.md`](docs/AUDIT_AND_PROVENANCE.md) — version identity and external audit status.
-- [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md) — build and kernel-replay instructions.
+- [`docs/AUDIT_AND_PROVENANCE.md`](https://github.com/LeoLam233/kerr-newman-uhp-mode-exclusion/blob/c002-v1.0-leanc001/docs/AUDIT_AND_PROVENANCE.md) — tagged release identity and external audit status.
+- [`docs/REPRODUCTION.md`](https://github.com/LeoLam233/kerr-newman-uhp-mode-exclusion/blob/c002-v1.0-leanc001/docs/REPRODUCTION.md) — build and kernel-replay instructions for the tagged release.
 
 ## Formal endpoints
 
@@ -46,7 +46,7 @@ The author controls are in `validation/controls_*`. Run `python3 validation/run_
 
 ## Identity and publication
 
-Original math/Lean audit source identity: `dd09e7f6962f7e09b083a46d942083773b4c734821e9d8012dca8387d6c665ff` (342 manifested files). This repository is a **documented derivative**: only the auxiliary control runner and this README change among those 342 files, while new release documentation is added. The mathematical `.lean` and manuscript bytes are identical to the audited candidate. The publication copy receives its own new identity; do not relabel it as the unmodified freeze.
+Original math/Lean audit source identity: `dd09e7f6962f7e09b083a46d942083773b4c734821e9d8012dca8387d6c665ff` (342 manifested files). The [tagged C002 release](https://github.com/LeoLam233/kerr-newman-uhp-mode-exclusion/releases/tag/c002-v1.0-leanc001) is the documented derivative with its own identity and byte-level verification records. The current manuscripts linked above include the generative AI use declaration. Use the tagged release for its original PDF, checksums and verification receipts.
 
 The original C002 paper, Dot internal three audits and independent Codex/Pro mathematical–Lean audits are covered in the provenance notes. The original Pro reproducibility ZIP was lost after successful archival verification; its report and verification receipt were retained. No replacement ZIP is claimed to be that lost archive.
 
